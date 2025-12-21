@@ -29,6 +29,33 @@ class ChannelsController < ApplicationController
     redirect_to videos_path(channel_id: @channel.id), notice: "All videos marked as watched for #{@channel.name}!"
   end
 
+  def bulk_new
+  end
+
+  def bulk_create
+    urls = params[:urls].to_s.split("\n").map(&:strip).reject(&:blank?)
+
+    @results = {
+      success: [],
+      failed: [],
+      duplicates: []
+    }
+
+    urls.each do |url|
+      channel = Channel.new(channel_id: url)
+
+      if channel.save
+        @results[:success] << { url: url, name: channel.name }
+      elsif channel.errors[:channel_id].any? { |e| e.include?("has already been taken") }
+        @results[:duplicates] << { url: url, error: "Already exists" }
+      else
+        @results[:failed] << { url: url, errors: channel.errors.full_messages }
+      end
+    end
+
+    render :bulk_results
+  end
+
   private
 
   def channel_params

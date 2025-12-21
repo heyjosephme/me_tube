@@ -1,7 +1,10 @@
 <div class="max-w-6xl mx-auto px-4 py-8">
   <div class="flex justify-between items-center mb-8">
     <h1 class="text-3xl font-bold text-gray-900">Channels</h1>
-    <%= link_to "Add Channel", new_channel_path, class: "bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg transition" %>
+    <div class="flex gap-2">
+      <%= link_to "Add Channel", new_channel_path, class: "bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg transition" %>
+      <%= link_to "Bulk Add", bulk_new_channels_path, class: "bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2 rounded-lg transition" %>
+    </div>
   </div>
 
   <% if @channels.any? %>
