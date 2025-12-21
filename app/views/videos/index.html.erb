@@ -5,36 +5,94 @@
   </div>
 
   <!-- Filters -->
-  <div class="bg-white rounded-lg shadow p-4 mb-6">
-    <%= form_with url: videos_path, method: :get, class: "flex flex-wrap gap-4 items-end" do |f| %>
-      <div class="flex-1 min-w-[200px]">
-        <%= f.label :channel_id, "Channel", class: "block text-sm font-medium text-gray-700 mb-1" %>
-        <%= f.select :channel_id,
-            options_for_select([["All Channels", ""]] + @channels.map { |c| [c.name, c.id] }, params[:channel_id]),
-            {},
-            class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
-      </div>
-
-      <div class="flex-1 min-w-[200px]">
-        <%= f.label :status, "Status", class: "block text-sm font-medium text-gray-700 mb-1" %>
-        <%= f.select :status,
-            options_for_select([["All Videos", ""], ["Unwatched", "unwatched"], ["Watched", "watched"], ["Archived", "archived"]], params[:status]),
-            {},
-            class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
-      </div>
-
-      <div>
-        <%= f.submit "Filter", class: "bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded-lg transition cursor-pointer" %>
-        <% if params[:channel_id].present? || params[:status].present? %>
-          <%= link_to "Clear", videos_path, class: "ml-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold px-6 py-2 rounded-lg transition inline-block" %>
+  <div class="bg-white rounded-lg shadow p-6 mb-6">
+    <!-- Status Filter Pills -->
+    <div class="mb-6">
+      <h3 class="text-sm font-medium text-gray-700 mb-3">Filter by Status</h3>
+      <div class="flex flex-wrap gap-2">
+        <%= link_to videos_path(channel_id: params[:channel_id]),
+            class: "px-4 py-2 rounded-full font-medium transition #{params[:status].blank? ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" do %>
+          All Videos
         <% end %>
+        <%= link_to videos_path(status: :unwatched, channel_id: params[:channel_id]),
+            class: "px-4 py-2 rounded-full font-medium transition #{params[:status] == 'unwatched' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" do %>
+          Unwatched
+        <% end %>
+        <%= link_to videos_path(status: :watched, channel_id: params[:channel_id]),
+            class: "px-4 py-2 rounded-full font-medium transition #{params[:status] == 'watched' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" do %>
+          Watched
+        <% end %>
+        <%= link_to videos_path(status: :archived, channel_id: params[:channel_id]),
+            class: "px-4 py-2 rounded-full font-medium transition #{params[:status] == 'archived' ? 'bg-gray-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" do %>
+          Archived
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Channel Filter -->
+    <% if @channels.any? %>
+      <div>
+        <h3 class="text-sm font-medium text-gray-700 mb-3">Filter by Channel</h3>
+        <div class="flex flex-wrap gap-2">
+          <%= link_to videos_path(status: params[:status]),
+              class: "px-4 py-2 rounded-full font-medium transition #{params[:channel_id].blank? ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" do %>
+            All Channels
+          <% end %>
+          <% @channels.each do |channel| %>
+            <%= link_to videos_path(channel_id: channel.id, status: params[:status]),
+                class: "px-4 py-2 rounded-full font-medium transition #{params[:channel_id].to_i == channel.id ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" do %>
+              <%= channel.name %>
+              <span class="ml-1 text-xs opacity-75">(<%= channel.videos.unwatched.count %>)</span>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <!-- Active Filters Badge -->
+    <% if params[:channel_id].present? || params[:status].present? %>
+      <div class="mt-4 pt-4 border-t border-gray-200">
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-gray-600">Active filters:</span>
+          <% if params[:status].present? %>
+            <span class="inline-flex items-center gap-1 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm">
+              Status: <%= params[:status].titleize %>
+              <%= link_to videos_path(channel_id: params[:channel_id]), class: "ml-1 hover:text-blue-900" do %>
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+              <% end %>
+            </span>
+          <% end %>
+          <% if params[:channel_id].present? %>
+            <% channel = @channels.find { |c| c.id == params[:channel_id].to_i } %>
+            <% if channel %>
+              <span class="inline-flex items-center gap-1 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm">
+                Channel: <%= channel.name %>
+                <%= link_to videos_path(status: params[:status]), class: "ml-1 hover:text-blue-900" do %>
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                  </svg>
+                <% end %>
+              </span>
+            <% end %>
+          <% end %>
+          <%= link_to videos_path, class: "text-sm text-blue-600 hover:text-blue-800 font-medium" do %>
+            Clear all
+          <% end %>
+        </div>
       </div>
     <% end %>
   </div>
 
   <!-- Video count -->
-  <div class="mb-4 text-gray-600">
-    Showing <%= @videos.count %> videos
+  <div class="mb-4 flex items-center justify-between">
+    <span class="text-gray-600">Showing <%= @videos.count %> <%= 'video'.pluralize(@videos.count) %></span>
+    <% if @channels.any? && params[:channel_id].blank? %>
+      <span class="text-sm text-gray-500">
+        <%= @channels.map { |c| c.videos.unwatched.count }.sum %> unwatched across all channels
+      </span>
+    <% end %>
   </div>
 
   <!-- Videos Grid -->
