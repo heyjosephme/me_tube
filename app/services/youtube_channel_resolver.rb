@@ -9,20 +9,32 @@ class YoutubeChannelResolver
 
   def initialize(input)
     @input = input.to_s.strip
+    @channel_id = nil
+    @channel_name = nil
   end
 
   def resolve
     # If it's already a channel ID (24 chars starting with UC)
-    return @input if channel_id?(@input)
+    if channel_id?(@input)
+      @channel_id = @input
+      # Try to fetch name for direct channel ID
+      fetch_channel_metadata(@input)
+      return { channel_id: @channel_id, channel_name: @channel_name }
+    end
 
     # Parse URL and extract identifier
     identifier = parse_url(@input)
 
-    # If we got a channel ID from the URL, return it
-    return identifier if channel_id?(identifier)
+    # If we got a channel ID from the URL, use it
+    if channel_id?(identifier)
+      @channel_id = identifier
+      fetch_channel_metadata(identifier)
+      return { channel_id: @channel_id, channel_name: @channel_name }
+    end
 
     # Otherwise, we need to resolve @username or /c/ URL to channel ID
     resolve_from_page(identifier)
+    { channel_id: @channel_id, channel_name: @channel_name }
   rescue StandardError => e
     raise ResolutionError, "Could not resolve YouTube channel: #{e.message}"
   end
@@ -62,20 +74,42 @@ class YoutubeChannelResolver
       "https://www.youtube.com/c/#{identifier}"
     end
 
-    # Fetch the page and extract channel ID
+    # Fetch the page and extract channel ID and name
     # Add User-Agent to avoid being blocked
     html = URI.open(url, "User-Agent" => "Mozilla/5.0").read
 
-    # Look for channel ID in the HTML
-    # YouTube embeds it in various places, this regex catches most formats
+    # Extract channel ID
     if html =~ /"channelId":"(UC[\w-]{22})"/
-      $1
+      @channel_id = $1
     elsif html =~ /"externalId":"(UC[\w-]{22})"/
-      $1
+      @channel_id = $1
     elsif html =~ /channel\/(UC[\w-]{22})/
-      $1
+      @channel_id = $1
     else
       raise ResolutionError, "Could not find channel ID in page"
+    end
+
+    # Extract channel name
+    extract_channel_name(html)
+  end
+
+  def fetch_channel_metadata(channel_id)
+    url = "https://www.youtube.com/channel/#{channel_id}"
+    html = URI.open(url, "User-Agent" => "Mozilla/5.0").read
+    extract_channel_name(html)
+  rescue StandardError
+    # If we can't fetch metadata, that's okay - name is optional
+    @channel_name = nil
+  end
+
+  def extract_channel_name(html)
+    # Try multiple patterns to find the channel name
+    if html =~ /"channelMetadataRenderer":\{[^}]*"title":"([^"]+)"/
+      @channel_name = $1
+    elsif html =~ /"author":"([^"]+)"/
+      @channel_name = $1
+    elsif html =~ /<meta\s+property="og:title"\s+content="([^"]+)"/
+      @channel_name = $1
     end
   end
 end
