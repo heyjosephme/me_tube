@@ -85,23 +85,44 @@
     <% end %>
   </div>
 
-  <!-- Video count -->
-  <div class="mb-4 flex items-center justify-between">
-    <span class="text-gray-600">Showing <%= @videos.count %> <%= 'video'.pluralize(@videos.count) %></span>
-    <% if @channels.any? && params[:channel_id].blank? %>
-      <span class="text-sm text-gray-500">
-        <%= @channels.map { |c| c.videos.unwatched.count }.sum %> unwatched across all channels
+  <!-- Video count & Pagination info -->
+  <div class="mb-6 flex items-center justify-between">
+    <div class="flex items-center gap-2 text-gray-600">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/>
+      </svg>
+      <span class="font-medium">
+        <%= @pagy.count %> total <%= 'video'.pluralize(@pagy.count) %>
+        <% if @pagy.pages > 1 %>
+          · Page <%= @pagy.page %> of <%= @pagy.pages %>
+        <% end %>
       </span>
+    </div>
+    <% if @channels.any? && params[:channel_id].blank? %>
+      <div class="flex items-center gap-2 text-sm text-gray-500">
+        <svg class="w-4 h-4 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+          <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/>
+        </svg>
+        <%= @channels.map { |c| c.videos.unwatched.count }.sum %> unwatched across all channels
+      </div>
     <% end %>
   </div>
 
   <!-- Videos Grid -->
   <% if @videos.any? %>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
       <% @videos.each do |video| %>
         <%= render partial: "videos/video_card", locals: { video: video } %>
       <% end %>
     </div>
+
+    <!-- Pagination -->
+    <% if @pagy.pages > 1 %>
+      <div class="flex justify-center">
+        <%== @pagy.series_nav %>
+      </div>
+    <% end %>
   <% else %>
     <div class="bg-white rounded-lg shadow p-12 text-center">
       <p class="text-gray-500 text-lg mb-4">No videos found.</p>
