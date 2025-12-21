@@ -25,6 +25,12 @@ class YoutubeChannelResolver
     # Parse URL and extract identifier
     identifier = parse_url(@input)
 
+    # If we got a video URL, extract channel from video page
+    if identifier.is_a?(Hash) && identifier[:type] == :video
+      resolve_from_video(identifier[:id])
+      return { channel_id: @channel_id, channel_name: @channel_name }
+    end
+
     # If we got a channel ID from the URL, use it
     if channel_id?(identifier)
       @channel_id = identifier
@@ -51,8 +57,20 @@ class YoutubeChannelResolver
 
     uri = URI.parse(input)
 
+    # Handle youtu.be short URLs (usually video links)
+    if uri.host&.include?("youtu.be")
+      video_id = uri.path.sub(/^\//, "").split("/").first
+      return { type: :video, id: video_id } if video_id.present?
+    end
+
     # Extract from different URL patterns
     case uri.path
+    when %r{^/watch}
+      # Video watch URL - extract video ID from query params
+      query_params = URI.decode_www_form(uri.query || "").to_h
+      video_id = query_params["v"]
+      return { type: :video, id: video_id } if video_id.present?
+      raise ResolutionError, "No video ID found in watch URL"
     when %r{^/channel/([\w-]+)}
       $1  # Channel ID
     when %r{^/@([\w-]+)}
@@ -111,5 +129,25 @@ class YoutubeChannelResolver
     elsif html =~ /<meta\s+property="og:title"\s+content="([^"]+)"/
       @channel_name = $1
     end
+  end
+
+  def resolve_from_video(video_id)
+    # Fetch the video page and extract channel ID
+    url = "https://www.youtube.com/watch?v=#{video_id}"
+    html = URI.open(url, "User-Agent" => "Mozilla/5.0").read
+
+    # Extract channel ID from video page
+    if html =~ /"channelId":"(UC[\w-]{22})"/
+      @channel_id = $1
+    elsif html =~ /"externalChannelId":"(UC[\w-]{22})"/
+      @channel_id = $1
+    elsif html =~ /channel\/(UC[\w-]{22})/
+      @channel_id = $1
+    else
+      raise ResolutionError, "Could not find channel ID from video page"
+    end
+
+    # Extract channel name while we're here
+    extract_channel_name(html)
   end
 end
