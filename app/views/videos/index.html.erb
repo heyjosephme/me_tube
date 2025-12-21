@@ -41,46 +41,7 @@
   <% if @videos.any? %>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
       <% @videos.each do |video| %>
-        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
-          <%= link_to video.youtube_url, target: "_blank", rel: "noopener", class: "block" do %>
-            <div class="relative aspect-video bg-gray-200">
-              <%= image_tag video.thumbnail_url,
-                  alt: video.title,
-                  class: "w-full h-full object-cover",
-                  loading: "lazy" %>
-              <div class="absolute top-2 right-2">
-                <% if video.unwatched? %>
-                  <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                    New
-                  </span>
-                <% elsif video.watched? %>
-                  <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">
-                    Watched
-                  </span>
-                <% elsif video.archived? %>
-                  <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-800">
-                    Archived
-                  </span>
-                <% end %>
-              </div>
-            </div>
-          <% end %>
-
-          <div class="p-4">
-            <%= link_to video.youtube_url, target: "_blank", rel: "noopener", class: "block hover:text-blue-600" do %>
-              <h3 class="font-semibold text-gray-900 line-clamp-2 mb-2">
-                <%= video.title %>
-              </h3>
-            <% end %>
-
-            <div class="flex items-center justify-between text-sm text-gray-600 mb-3">
-              <span class="font-medium"><%= video.channel.name %></span>
-              <span><%= time_ago_in_words(video.published_at) %> ago</span>
-            </div>
-
-            <!-- Watch status buttons will go here in Phase 5 -->
-          </div>
-        </div>
+        <%= render partial: "videos/video_card", locals: { video: video } %>
       <% end %>
     </div>
   <% else %>

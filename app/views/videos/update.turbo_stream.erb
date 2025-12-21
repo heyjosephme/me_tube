@@ -1,0 +1,3 @@
+<%= turbo_stream.replace "video_#{@video.id}" do %>
+  <%= render partial: "videos/video_card", locals: { video: @video } %>
+<% end %>

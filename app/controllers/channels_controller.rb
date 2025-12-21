@@ -23,6 +23,12 @@ class ChannelsController < ApplicationController
     redirect_to channels_path, notice: "Channel deleted successfully!"
   end
 
+  def mark_all_watched
+    @channel = Channel.find(params[:id])
+    @channel.videos.unwatched.update_all(watch_status: :watched)
+    redirect_to videos_path(channel_id: @channel.id), notice: "All videos marked as watched for #{@channel.name}!"
+  end
+
   private
 
   def channel_params

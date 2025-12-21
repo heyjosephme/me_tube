@@ -14,4 +14,17 @@ class VideosController < ApplicationController
 
     @channels = Channel.all
   end
+
+  def update
+    @video = Video.find(params[:id])
+
+    if params[:watch_status].present?
+      @video.update(watch_status: params[:watch_status])
+    end
+
+    respond_to do |format|
+      format.turbo_stream
+      format.html { redirect_to videos_path }
+    end
+  end
 end
